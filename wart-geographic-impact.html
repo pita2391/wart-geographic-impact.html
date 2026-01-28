@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WART Geographic Impact Map</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #F8F9FA;
+            color: #212529;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            padding: 3rem 2rem;
+            background: linear-gradient(135deg, #2E7D32 0%, #43A047 100%);
+            color: white;
+            border-radius: 25px;
+            margin-bottom: 3rem;
+            box-shadow: 0 15px 40px rgba(46, 125, 50, 0.3);
+        }
+
+        .header h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            letter-spacing: 1px;
+        }
+
+        .header p {
+            font-size: 1.3rem;
+            font-weight: 300;
+            opacity: 0.95;
+        }
+
+        .map-section {
+            background: white;
+            border-radius: 25px;
+            padding: 3rem;
+            margin-bottom: 3rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #2E7D32;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 8px;
+            height: 60px;
+            background: linear-gradient(180deg, #2E7D32, #66BB6A);
+            border-radius: 4px;
+        }
+
+        .locations-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .location-card {
+            background: linear-gradient(135deg, #FFFFFF 0%, #F5F5F5 100%);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 2px solid transparent;
+            transition: all 0.4s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .location-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, #2E7D32, #66BB6A, #81C784);
+            transform: translateX(-100%);
+            transition: transform 0.4s ease;
+        }
+
+        .location-card:hover {
+            border-color: #2E7D32;
+            transform: translateY(-8px);
+            box-shadow: 0 20px 50px rgba(46, 125, 50, 0.2);
+        }
+
+        .location-card:hover::before {
+            transform: translateX(0);
+        }
+
+        .location-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+
+        .location-name {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #2E7D32;
+            font-family: 'Space Mono', monospace;
+        }
+
+        .location-badge {
+            background: linear-gradient(135deg, #2E7D32, #43A047);
+            color: white;
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .location-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 1.2rem;
+            border-radius: 12px;
+            border-left: 4px solid #66BB6A;
+            transition: all 0.3s ease;
+        }
+
+        .stat-item:hover {
+            border-left-width: 8px;
+            transform: translateX(5px);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #2E7D32;
+            font-family: 'Space Mono', monospace;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 0.3rem;
+        }
+
+        .comparison-matrix {
+            background: white;
+            border-radius: 25px;
+            padding: 3rem;
+            margin-bottom: 3rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+            overflow-x: auto;
+        }
+
+        .matrix-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 1rem;
+        }
+
+        .matrix-table thead th {
+            background: linear-gradient(135deg, #2E7D32, #43A047);
+            color: white;
+            padding: 1.5rem 1rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .matrix-table thead th:first-child {
+            border-top-left-radius: 15px;
+            border-bottom-left-radius: 15px;
+        }
+
+        .matrix-table thead th:last-child {
+            border-top-right-radius: 15px;
+            border-bottom-right-radius: 15px;
+        }
+
+        .matrix-table tbody tr {
+            background: #F8F9FA;
+            transition: all 0.3s ease;
+        }
+
+        .matrix-table tbody tr:hover {
+            background: #E8F5E9;
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(46, 125, 50, 0.15);
+        }
+
+        .matrix-table tbody td {
+            padding: 1.5rem 1rem;
+            border-bottom: 2px solid white;
+        }
+
+        .matrix-table tbody td:first-child {
+            font-weight: 600;
+            color: #2E7D32;
+            font-size: 1.1rem;
+        }
+
+        .matrix-table tbody tr:first-child td:first-child {
+            border-top-left-radius: 15px;
+        }
+
+        .matrix-table tbody tr:first-child td:last-child {
+            border-top-right-radius: 15px;
+        }
+
+        .matrix-table tbody tr:last-child td:first-child {
+            border-bottom-left-radius: 15px;
+        }
+
+        .matrix-table tbody tr:last-child td:last-child {
+            border-bottom-right-radius: 15px;
+        }
+
+        .value-cell {
+            font-family: 'Space Mono', monospace;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: #1B5E20;
+        }
+
+        .thematic-areas {
+            background: linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%);
+            border-radius: 25px;
+            padding: 3rem;
+            margin-bottom: 3rem;
+        }
+
+        .theme-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .theme-card {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+        }
+
+        .theme-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(46, 125, 50, 0.2);
+        }
+
+        .theme-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #2E7D32, #66BB6A);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            font-size: 2.5rem;
+        }
+
+        .theme-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #2E7D32;
+            margin-bottom: 0.5rem;
+        }
+
+        .theme-count {
+            font-family: 'Space Mono', monospace;
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1B5E20;
+        }
+
+        .key-donors {
+            background: white;
+            border-radius: 25px;
+            padding: 3rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+        }
+
+        .donor-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .donor-tag {
+            background: linear-gradient(135deg, #F1F8E9, #DCEDC8);
+            border: 2px solid #66BB6A;
+            padding: 0.8rem 1.5rem;
+            border-radius: 30px;
+            font-weight: 600;
+            color: #2E7D32;
+            transition: all 0.3s ease;
+            cursor: default;
+        }
+
+        .donor-tag:hover {
+            background: linear-gradient(135deg, #2E7D32, #43A047);
+            color: white;
+            border-color: #2E7D32;
+            transform: scale(1.05);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .locations-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .location-stats {
+                grid-template-columns: 1fr;
+            }
+
+            .matrix-table {
+                font-size: 0.85rem;
+            }
+
+            .matrix-table thead th,
+            .matrix-table tbody td {
+                padding: 1rem 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>WART GEOGRAPHIC IMPACT</h1>
+            <p>Multi-State Humanitarian & Development Programming | 2024-2025</p>
+        </div>
+
+        <div class="map-section">
+            <h2 class="section-title">Project Locations</h2>
+            
+            <div class="locations-grid">
+                <div class="location-card">
+                    <div class="location-header">
+                        <div class="location-name">RUBKONA</div>
+                        <div class="location-badge">Unity State</div>
+                    </div>
+                    <div class="location-stats">
+                        <div class="stat-item">
+                            <div class="stat-value">10,164</div>
+                            <div class="stat-label">People Reached</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">22</div>
+                            <div class="stat-label">CBOs Supported</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">$150K</div>
+                            <div class="stat-label">Disbursed</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">88%</div>
+                            <div class="stat-label">Meet Needs</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="location-card">
+                    <div class="location-header">
+                        <div class="location-name">AWEIL</div>
+                        <div class="location-badge">NBG State</div>
+                    </div>
+                    <div class="location-stats">
+                        <div class="stat-item">
+                            <div class="stat-value">30,810+</div>
+                            <div class="stat-label">People Reached</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">5,181</div>
+                            <div class="stat-label">Adolescents</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">290</div>
+                            <div class="stat-label">Staff Trained</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">50</div>
+                            <div class="stat-label">Women IGAs</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="location-card">
+                    <div class="location-header">
+                        <div class="location-name">AYOD</div>
+                        <div class="location-badge">Jonglei State</div>
+                    </div>
+                    <div class="location-stats">
+                        <div class="stat-item">
+                            <div class="stat-value">8,517</div>
+                            <div class="stat-label">People Reached</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">5,580</div>
+                            <div class="stat-label">Survivors</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">608</div>
+                            <div class="stat-label">PWDs</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">30</div>
+                            <div class="stat-label">VSGs Formed</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="location-card">
+                    <div class="location-header">
+                        <div class="location-name">MALAKAL</div>
+                        <div class="location-badge">Upper Nile</div>
+                    </div>
+                    <div class="location-stats">
+                        <div class="stat-item">
+                            <div class="stat-value">100,000</div>
+                            <div class="stat-label">Radio Listeners</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">120</div>
+                            <div class="stat-label">Men Engaged</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">6</div>
+                            <div class="stat-label">Transit Sites</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">2</div>
+                            <div class="stat-label">Radio Shows</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="location-card">
+                    <div class="location-header">
+                        <div class="location-name">TORIT</div>
+                        <div class="location-badge">Eastern Equatoria</div>
+                    </div>
+                    <div class="location-stats">
+                        <div class="stat-item">
+                            <div class="stat-value">13,000+</div>
+                            <div class="stat-label">Households</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">47</div>
+                            <div class="stat-label">Farmer Groups</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">Climate</div>
+                            <div class="stat-label">Smart Ag</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">Livestock</div>
+                            <div class="stat-label">Support</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="location-card">
+                    <div class="location-header">
+                        <div class="location-name">BENTIU</div>
+                        <div class="location-badge">Unity State</div>
+                    </div>
+                    <div class="location-stats">
+                        <div class="stat-item">
+                            <div class="stat-value">189</div>
+                            <div class="stat-label">Direct Beneficiaries</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">100</div>
+                            <div class="stat-label">Cash-for-Work</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">2</div>
+                            <div class="stat-label">Schools Rebuilt</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">75%</div>
+                            <div class="stat-label">Women Led</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="comparison-matrix">
+            <h2 class="section-title">Cross-County Comparison</h2>
+            
+            <table class="matrix-table">
+                <thead>
+                    <tr>
+                        <th>Location</th>
+                        <th>Total Reach</th>
+                        <th>Primary Focus</th>
+                        <th>Key Donor</th>
+                        <th>Duration</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Rubkona County</td>
+                        <td class="value-cell">10,164</td>
+                        <td>Livelihoods & CBOs</td>
+                        <td>SSHF</td>
+                        <td>Oct 2024 - Jul 2025</td>
+                    </tr>
+                    <tr>
+                        <td>Aweil (3 Counties)</td>
+                        <td class="value-cell">30,810</td>
+                        <td>GBV Prevention</td>
+                        <td>WFP/KfW, Irish Aid</td>
+                        <td>Jan - Dec 2025</td>
+                    </tr>
+                    <tr>
+                        <td>Ayod County</td>
+                        <td class="value-cell">8,517</td>
+                        <td>Transitional Justice</td>
+                        <td>UNDP/PBF</td>
+                        <td>2025</td>
+                    </tr>
+                    <tr>
+                        <td>Malakal County</td>
+                        <td class="value-cell">100,000+</td>
+                        <td>Women Protection</td>
+                        <td>UN Women</td>
+                        <td>Q1-Q2 2025</td>
+                    </tr>
+                    <tr>
+                        <td>Torit County</td>
+                        <td class="value-cell">13,000+</td>
+                        <td>Agricultural Resilience</td>
+                        <td>FAO/World Bank</td>
+                        <td>2024-2025</td>
+                    </tr>
+                    <tr>
+                        <td>Bentiu (PaCC III)</td>
+                        <td class="value-cell">189</td>
+                        <td>Peacebuilding</td>
+                        <td>UNDP</td>
+                        <td>Oct 2024 - Mar 2025</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="thematic-areas">
+            <h2 class="section-title">Thematic Areas</h2>
+            
+            <div class="theme-grid">
+                <div class="theme-card">
+                    <div class="theme-icon">👥</div>
+                    <div class="theme-title">GBV Prevention</div>
+                    <div class="theme-count">30,810+</div>
+                </div>
+                <div class="theme-card">
+                    <div class="theme-icon">💼</div>
+                    <div class="theme-title">Livelihoods</div>
+                    <div class="theme-count">10,164</div>
+                </div>
+                <div class="theme-card">
+                    <div class="theme-icon">🕊️</div>
+                    <div class="theme-title">Peacebuilding</div>
+                    <div class="theme-count">8,706</div>
+                </div>
+                <div class="theme-card">
+                    <div class="theme-icon">🌾</div>
+                    <div class="theme-title">Agriculture</div>
+                    <div class="theme-count">13,000+</div>
+                </div>
+                <div class="theme-card">
+                    <div class="theme-icon">🏥</div>
+                    <div class="theme-title">Health Systems</div>
+                    <div class="theme-count">Ayod</div>
+                </div>
+                <div class="theme-card">
+                    <div class="theme-icon">💧</div>
+                    <div class="theme-title">WASH</div>
+                    <div class="theme-count">Multi-State</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="key-donors">
+            <h2 class="section-title">Partner Organizations</h2>
+            
+            <div class="donor-tags">
+                <div class="donor-tag">SSHF</div>
+                <div class="donor-tag">UN Women</div>
+                <div class="donor-tag">UNDP</div>
+                <div class="donor-tag">WFP</div>
+                <div class="donor-tag">KfW</div>
+                <div class="donor-tag">Irish Aid</div>
+                <div class="donor-tag">Concern Worldwide</div>
+                <div class="donor-tag">FAO</div>
+                <div class="donor-tag">World Bank</div>
+                <div class="donor-tag">UNICEF</div>
+                <div class="donor-tag">Peacebuilding Fund</div>
+                <div class="donor-tag">Government of Japan</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
